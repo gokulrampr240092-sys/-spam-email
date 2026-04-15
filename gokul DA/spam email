@@ -1,0 +1,57 @@
+# Spam Email Detection using NLP and Naive Bayes
+
+# Import required libraries
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import accuracy_score
+
+# Load dataset
+# Make sure spam.csv file is in same folder
+data = pd.read_csv("spam.csv", encoding="latin-1")
+
+# Keep only required columns
+data = data.iloc[:, :2]
+data.columns = ["label", "message"]
+
+# Convert labels into numbers
+data["label"] = data["label"].map({"ham": 0, "spam": 1})
+
+# Check missing values and remove if any
+data.dropna(inplace=True)
+
+# Split data into training and testing
+X_train, X_test, y_train, y_test = train_test_split(
+    data["message"],
+    data["label"],
+    test_size=0.2,
+    random_state=42
+)
+
+# Convert text into numerical features
+vectorizer = TfidfVectorizer(stop_words="english")
+X_train_tfidf = vectorizer.fit_transform(X_train)
+X_test_tfidf = vectorizer.transform(X_test)
+
+# Train model
+model = MultinomialNB()
+model.fit(X_train_tfidf, y_train)
+
+# Test model
+y_pred = model.predict(X_test_tfidf)
+
+# Print accuracy
+accuracy = accuracy_score(y_test, y_pred)
+print("Model Accuracy:", round(accuracy * 100, 2), "%")
+
+# Test with new email
+sample_email = ["Congratulations! You have won a free gift voucher."]
+sample_email_tfidf = vectorizer.transform(sample_email)
+
+prediction = model.predict(sample_email_tfidf)
+
+if prediction[0] == 1:
+    print("Prediction: Spam Email")
+else:
+    print("Prediction: Not Spam Email")
